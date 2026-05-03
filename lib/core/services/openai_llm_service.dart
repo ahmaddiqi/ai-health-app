@@ -89,7 +89,7 @@ class OpenAiLlmService implements LlmService {
   }
 
   Future<String> _post(Map<String, dynamic> body) async {
-    final uri = Uri.parse('${config.baseUrl}/v1/chat/completions');
+    final uri = Uri.parse('${config.baseUrl}/chat/completions');
     final response = await _client.post(
       uri,
       headers: {
