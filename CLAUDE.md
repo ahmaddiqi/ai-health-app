@@ -22,6 +22,18 @@
 - Always compress images via `ImageUtils.compress()` before sending
 - Always handle `LlmParseException` — show user-friendly error
 
+## TDD — WAJIB
+- **Test dulu, baru implementasi** (Red → Green → Refactor)
+- Setiap Notifier, Service, dan utility HARUS punya unit test di `test/` yang mirror struktur `lib/`
+  - `lib/features/face_analysis/logic/face_analysis_notifier.dart` → `test/features/face_analysis/logic/face_analysis_notifier_test.dart`
+  - `lib/core/services/llm_service_impl.dart` → `test/core/services/llm_service_impl_test.dart`
+- Gunakan `mocktail` untuk mock dependencies (sudah di pubspec dev_dependencies)
+- Jalankan `flutter test` sebelum commit — semua test HARUS hijau
+- Minimum coverage per file:
+  - Notifier: semua public methods/states
+  - Service: happy path + error/exception path
+  - JSON parsing: valid input + malformed input
+
 ## Code Style
 - No comments unless WHY is non-obvious
 - No `print()` in production code
