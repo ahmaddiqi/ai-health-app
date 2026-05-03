@@ -1,10 +1,18 @@
-class UserProfile {
+import 'package:hive_flutter/hive_flutter.dart';
+part 'user_profile.g.dart';
+
+@HiveType(typeId: 1)
+class UserProfile extends HiveObject {
+  @HiveField(0)
   final String userId;
+  @HiveField(1)
   final String nama;
+  @HiveField(2)
   final int usia;
+  @HiveField(3)
   final double batasGulaHarianGram;
 
-  const UserProfile({
+  UserProfile({
     required this.userId,
     required this.nama,
     required this.usia,

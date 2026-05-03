@@ -1,15 +1,25 @@
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:ai_health_app/data/models/food_item.dart';
+part 'food_log_entry.g.dart';
 
-class FoodLogEntry {
+@HiveType(typeId: 4)
+class FoodLogEntry extends HiveObject {
+  @HiveField(0)
   final String id;
+  @HiveField(1)
   final DateTime timestamp;
+  @HiveField(2)
   final List<FoodItem> items;
+  @HiveField(3)
   final double totalKaloriKkal;
+  @HiveField(4)
   final double totalGulaGram;
+  @HiveField(5)
   final String catatan;
+  @HiveField(6)
   final String? cacheKey;
 
-  const FoodLogEntry({
+  FoodLogEntry({
     required this.id,
     required this.timestamp,
     required this.items,

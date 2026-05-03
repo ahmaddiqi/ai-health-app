@@ -1,10 +1,18 @@
-class FoodItem {
+import 'package:hive_flutter/hive_flutter.dart';
+part 'food_item.g.dart';
+
+@HiveType(typeId: 3)
+class FoodItem extends HiveObject {
+  @HiveField(0)
   final String nama;
+  @HiveField(1)
   final double porsiGram;
+  @HiveField(2)
   final double kaloriKkal;
+  @HiveField(3)
   final double gulaGram;
 
-  const FoodItem({
+  FoodItem({
     required this.nama,
     required this.porsiGram,
     required this.kaloriKkal,

@@ -1,12 +1,35 @@
+import 'package:hive_flutter/hive_flutter.dart';
+part 'llm_config.g.dart';
+
 enum LlmProvider { anthropic, openAiCompatible }
 
-class LlmConfig {
+class LlmProviderAdapter extends TypeAdapter<LlmProvider> {
+  @override
+  final int typeId = 5;
+
+  @override
+  LlmProvider read(BinaryReader reader) {
+    return LlmProvider.values[reader.readByte()];
+  }
+
+  @override
+  void write(BinaryWriter writer, LlmProvider obj) {
+    writer.writeByte(obj.index);
+  }
+}
+
+@HiveType(typeId: 0)
+class LlmConfig extends HiveObject {
+  @HiveField(0)
   final String apiKey;
+  @HiveField(1)
   final String baseUrl;
+  @HiveField(2)
   final String model;
+  @HiveField(3)
   final LlmProvider provider;
 
-  const LlmConfig({
+  LlmConfig({
     required this.apiKey,
     required this.baseUrl,
     required this.model,
