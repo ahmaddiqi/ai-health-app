@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:ai_health_app/app.dart';
+import 'package:ai_health_app/core/providers/storage_providers.dart';
+import 'package:ai_health_app/core/services/storage_service_impl.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
-  runApp(const ProviderScope(child: GulaSmart()));
+  final storage = StorageServiceImpl();
+  await storage.init();
+  runApp(ProviderScope(
+    overrides: [storageServiceProvider.overrideWithValue(storage)],
+    child: const GulaSmart(),
+  ));
 }
