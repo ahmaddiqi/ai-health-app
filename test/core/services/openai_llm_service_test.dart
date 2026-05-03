@@ -73,7 +73,7 @@ void main() {
 
   setUp(() {
     mockClient = MockHttpClient();
-    config = const LlmConfig(
+    config = LlmConfig(
       apiKey: 'test-openai-key',
       baseUrl: 'https://api.openai.com',
       model: 'gpt-4o-mini',

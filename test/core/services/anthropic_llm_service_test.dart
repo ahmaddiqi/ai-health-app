@@ -71,7 +71,7 @@ void main() {
 
   setUp(() {
     mockClient = MockHttpClient();
-    config = const LlmConfig(
+    config = LlmConfig(
       apiKey: 'test-key',
       baseUrl: 'https://api.anthropic.com',
       model: 'claude-haiku-4-5-20251001',
