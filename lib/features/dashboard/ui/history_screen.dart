@@ -46,10 +46,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     }
   }
 
-  Color _dotColor(DailySummary s) {
+  Color _statusColor(DailySummary s) {
     if (s.isOverLimit) return AppColors.statusDanger;
     if (s.gulaPercentage >= 0.8) return AppColors.statusCaution;
     return AppColors.statusHealthy;
+  }
+
+  String _statusLabel(DailySummary s) {
+    if (s.isOverLimit) return 'Lewat Batas';
+    if (s.gulaPercentage >= 0.8) return 'Hati-hati';
+    return 'Sehat';
   }
 
   static const List<String> _dayLabels = [
@@ -102,8 +108,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             Expanded(
               child: _loading
                   ? const Center(
-                      child:
-                          CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(color: AppColors.primary),
                     )
                   : _error != null
                       ? _buildError()
@@ -119,8 +124,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return Center(
       child: Text(
         'Gagal memuat data: $_error',
-        style: AppTextStyles.bodyMedium
-            .copyWith(color: AppColors.onSurfaceVariant),
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onSurfaceVariant),
       ),
     );
   }
@@ -131,11 +135,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       return Center(
         child: Text(
           'Belum ada riwayat minggu ini',
-          style: AppTextStyles.bodyMedium
-              .copyWith(color: AppColors.onSurfaceVariant),
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onSurfaceVariant),
         ),
       );
     }
+
+    // Determine Y-axis max: use the highest batasGula + 10
+    final maxBatas = summaries.map((s) => s.batasGulaGram).reduce((a, b) => a > b ? a : b);
+    final yMax = maxBatas + 10;
 
     return ListView(
       padding: const EdgeInsets.symmetric(
@@ -143,7 +150,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         vertical: AppSpacing.sm,
       ),
       children: [
-        // Weekly chart
+        // Weekly chart card
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
@@ -160,6 +167,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 height: 180,
                 child: LineChart(
                   LineChartData(
+                    minY: 0,
+                    maxY: yMax,
                     gridData: const FlGridData(show: false),
                     borderData: FlBorderData(show: false),
                     titlesData: FlTitlesData(
@@ -187,8 +196,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                             if (idx < 0 || idx >= summaries.length) {
                               return const SizedBox.shrink();
                             }
-                            final dayIdx =
-                                summaries[idx].date.weekday % 7;
+                            final dayIdx = summaries[idx].date.weekday % 7;
                             return Text(
                               _dayLabels[dayIdx],
                               style: AppTextStyles.labelSmall,
@@ -201,19 +209,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       LineChartBarData(
                         spots: List.generate(
                           summaries.length,
-                          (i) => FlSpot(
-                            i.toDouble(),
-                            summaries[i].totalGulaGram,
-                          ),
+                          (i) => FlSpot(i.toDouble(), summaries[i].totalGulaGram),
                         ),
                         isCurved: true,
                         color: AppColors.primary,
                         barWidth: 2,
                         dotData: FlDotData(
-                          getDotPainter: (spot, _, __, idx) =>
-                              FlDotCirclePainter(
+                          getDotPainter: (spot, _, __, idx) => FlDotCirclePainter(
                             radius: 4,
-                            color: _dotColor(summaries[idx]),
+                            color: _statusColor(summaries[idx]),
                             strokeWidth: 2,
                             strokeColor: AppColors.surface,
                           ),
@@ -231,51 +235,93 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        // Daily list
-        ...summaries.map((s) => _buildDayRow(s)),
+        // Daily list header
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: [AppColors.cardShadow],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Daftar Harian', style: AppTextStyles.h2),
+              const SizedBox(height: AppSpacing.sm),
+              ...List.generate(summaries.length, (i) {
+                final isLast = i == summaries.length - 1;
+                return Column(
+                  children: [
+                    _buildDayRow(summaries[i]),
+                    if (!isLast)
+                      Container(
+                        height: 1,
+                        color: AppColors.outlineVariant,
+                        margin: const EdgeInsets.symmetric(vertical: 2),
+                      ),
+                  ],
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
       ],
     );
   }
 
   Widget _buildDayRow(DailySummary s) {
-    final dotColor = _dotColor(s);
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: [AppColors.cardShadow],
-      ),
+    final color = _statusColor(s);
+    final label = _statusLabel(s);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
         children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Text(
-              DateFormat('EEE, dd MMM', 'id').format(s.date),
-              style: AppTextStyles.bodyMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  DateFormat('EEE, dd MMM', 'id').format(s.date),
+                  style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Text(
+                      '${s.totalGulaGram.toStringAsFixed(1)}g gula',
+                      style: AppTextStyles.labelMedium.copyWith(color: color),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      '•',
+                      style: AppTextStyles.labelMedium.copyWith(color: AppColors.outline),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      '${s.totalKaloriKkal.toStringAsFixed(0)} kkal',
+                      style: AppTextStyles.labelMedium,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${s.totalKaloriKkal.toStringAsFixed(0)} kkal',
-                style: AppTextStyles.labelMedium,
-              ),
-              Text(
-                '${s.totalGulaGram.toStringAsFixed(1)}g gula',
-                style: AppTextStyles.labelMedium.copyWith(color: dotColor),
-              ),
-            ],
+          // Status chip
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text(
+              label,
+              style: AppTextStyles.labelSmall.copyWith(color: color),
+            ),
           ),
         ],
       ),

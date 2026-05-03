@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ai_health_app/core/constants/app_constants.dart';
 import 'package:ai_health_app/core/providers/storage_providers.dart';
 import 'package:ai_health_app/core/theme/app_theme.dart';
 import 'package:ai_health_app/data/models/user_profile.dart';
@@ -40,6 +42,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         });
       }
     }
+  }
+
+  void _showComingSoon(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Coming soon',
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onPrimary),
+        ),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+      ),
+    );
   }
 
   @override
@@ -83,12 +101,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Expanded(
               child: _loading
                   ? const Center(
-                      child:
-                          CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(color: AppColors.primary),
                     )
                   : _error != null
                       ? _buildError()
-                      : _buildContent(),
+                      : _buildContent(context),
             ),
           ],
         ),
@@ -100,13 +117,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Center(
       child: Text(
         'Gagal memuat profil: $_error',
-        style: AppTextStyles.bodyMedium
-            .copyWith(color: AppColors.onSurfaceVariant),
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onSurfaceVariant),
       ),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
     final profile = _profile;
 
     if (profile == null) {
@@ -116,16 +132,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.person_outline,
-                color: AppColors.outline,
-                size: 48,
+              Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.person_outline, color: AppColors.primary, size: 44),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Profil belum diatur',
-                style: AppTextStyles.h2
-                    .copyWith(color: AppColors.onSurfaceVariant),
+                style: AppTextStyles.h2.copyWith(color: AppColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -133,29 +152,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     }
 
+    final initial = profile.nama.isNotEmpty ? profile.nama[0].toUpperCase() : '?';
+
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.containerPadding),
       children: [
-        // Avatar placeholder
+        // Avatar with initial
         Center(
           child: Container(
             width: 88,
             height: 88,
-            decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.person,
-              color: AppColors.primary,
-              size: 44,
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: AppTextStyles.display.copyWith(color: AppColors.onPrimary),
             ),
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        Center(
+          child: Text(
+            profile.nama,
+            style: AppTextStyles.h2,
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
-        // Profile info card
+        // Info card
         Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -164,36 +191,48 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: Column(
             children: [
               _buildInfoRow('Nama', profile.nama),
-              const Divider(color: AppColors.outlineVariant, height: 1),
+              Container(height: 1, color: AppColors.outlineVariant),
               _buildInfoRow('Usia', '${profile.usia} tahun'),
-              const Divider(color: AppColors.outlineVariant, height: 1),
+              Container(height: 1, color: AppColors.outlineVariant),
               _buildInfoRow(
                 'Batas Gula Harian',
-                '${profile.batasGulaHarianGram.toStringAsFixed(1)}g',
+                '${profile.batasGulaHarianGram.toStringAsFixed(0)}g/hari',
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        // Edit button placeholder
-        GestureDetector(
-          onTap: () {
-            // UI finalization later — navigation will be added in future wave
-          },
-          child: Container(
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'Edit Profil',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: AppColors.onPrimary,
-                fontWeight: FontWeight.w600,
+        // Settings section
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: [AppColors.cardShadow],
+          ),
+          child: Column(
+            children: [
+              _buildSettingsRow(
+                context: context,
+                icon: Icons.tune_rounded,
+                label: 'Ubah Batas Gula',
+                onTap: () => _showComingSoon(context),
               ),
-            ),
+              Container(height: 1, color: AppColors.outlineVariant),
+              _buildSettingsRow(
+                context: context,
+                icon: Icons.settings_outlined,
+                label: 'Konfigurasi API',
+                onTap: () => context.go(AppConstants.routeOnboarding),
+              ),
+              Container(height: 1, color: AppColors.outlineVariant),
+              _buildSettingsRow(
+                context: context,
+                icon: Icons.info_outline_rounded,
+                label: 'Tentang Aplikasi',
+                onTap: () => _showComingSoon(context),
+                isLast: true,
+              ),
+            ],
           ),
         ),
       ],
@@ -202,11 +241,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTextStyles.bodyMedium),
+          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onSurfaceVariant)),
           Text(
             value,
             style: AppTextStyles.bodyMedium.copyWith(
@@ -215,6 +257,48 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsRow({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool isLast = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: isLast
+              ? const BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg))
+              : BorderRadius.zero,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(icon, color: AppColors.primary, size: 18),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(label, style: AppTextStyles.bodyLarge),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.outline, size: 20),
+          ],
+        ),
       ),
     );
   }
