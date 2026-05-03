@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ai_health_app/core/constants/app_constants.dart';
 import 'package:ai_health_app/core/theme/app_theme.dart';
@@ -16,6 +17,14 @@ import 'package:ai_health_app/features/dashboard/ui/profile_screen.dart';
 
 final _router = GoRouter(
   initialLocation: AppConstants.routeDashboard,
+  redirect: (context, state) async {
+    const storage = FlutterSecureStorage();
+    final hasConfig = await storage.containsKey(key: 'llm_config_v1');
+    if (!hasConfig && state.matchedLocation != AppConstants.routeOnboarding) {
+      return AppConstants.routeOnboarding;
+    }
+    return null;
+  },
   routes: [
     GoRoute(
       path: AppConstants.routeOnboarding,
