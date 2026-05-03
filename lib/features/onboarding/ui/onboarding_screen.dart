@@ -19,7 +19,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _modelController = TextEditingController();
   LlmProvider _selectedProvider = LlmProvider.anthropic;
   bool _obscureApiKey = true;
-  bool _apiKeyFocused = false;
 
   @override
   void dispose() {
@@ -59,9 +58,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     final state = ref.watch(onboardingProvider);
 
-    return ColoredBox(
-      color: AppColors.background,
-      child: SafeArea(
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.containerPadding,
@@ -121,117 +120,94 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       style: AppTextStyles.labelMedium,
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(
-                                () => _selectedProvider = LlmProvider.anthropic),
-                            child: Container(
-                              height: 40,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _selectedProvider == LlmProvider.anthropic
-                                    ? AppColors.primary
-                                    : AppColors.surfaceContainerLow,
-                                borderRadius: const BorderRadius.horizontal(
-                                  left: Radius.circular(AppRadius.sm),
-                                ),
-                              ),
-                              child: Text(
-                                'Anthropic (Claude)',
-                                style: AppTextStyles.labelMedium.copyWith(
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      padding: const EdgeInsets.all(3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(
+                                  () => _selectedProvider = LlmProvider.anthropic),
+                              child: Container(
+                                height: 38,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
                                   color: _selectedProvider == LlmProvider.anthropic
-                                      ? AppColors.onPrimary
-                                      : AppColors.onSurface,
-                                  fontWeight: FontWeight.w600,
+                                      ? AppColors.primary
+                                      : Colors.transparent,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.sm - 1),
                                 ),
-                                textAlign: TextAlign.center,
+                                child: Text(
+                                  'Anthropic (Claude)',
+                                  style: AppTextStyles.labelMedium.copyWith(
+                                    color:
+                                        _selectedProvider == LlmProvider.anthropic
+                                            ? AppColors.onPrimary
+                                            : AppColors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() =>
-                                _selectedProvider = LlmProvider.openAiCompatible),
-                            child: Container(
-                              height: 40,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _selectedProvider ==
-                                        LlmProvider.openAiCompatible
-                                    ? AppColors.primary
-                                    : AppColors.surfaceContainerLow,
-                                borderRadius: const BorderRadius.horizontal(
-                                  right: Radius.circular(AppRadius.sm),
-                                ),
-                              ),
-                              child: Text(
-                                'OpenAI Compatible',
-                                style: AppTextStyles.labelMedium.copyWith(
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() =>
+                                  _selectedProvider = LlmProvider.openAiCompatible),
+                              child: Container(
+                                height: 38,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
                                   color: _selectedProvider ==
                                           LlmProvider.openAiCompatible
-                                      ? AppColors.onPrimary
-                                      : AppColors.onSurface,
-                                  fontWeight: FontWeight.w600,
+                                      ? AppColors.primary
+                                      : Colors.transparent,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.sm - 1),
                                 ),
-                                textAlign: TextAlign.center,
+                                child: Text(
+                                  'OpenAI Compatible',
+                                  style: AppTextStyles.labelMedium.copyWith(
+                                    color: _selectedProvider ==
+                                            LlmProvider.openAiCompatible
+                                        ? AppColors.onPrimary
+                                        : AppColors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     // API Key field
                     Text('API Key', style: AppTextStyles.labelMedium),
                     const SizedBox(height: AppSpacing.xs),
-                    Focus(
-                      onFocusChange: (f) =>
-                          setState(() => _apiKeyFocused = f),
-                      child: TextField(
-                        controller: _apiKeyController,
-                        obscureText: _obscureApiKey,
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.onSurface),
-                        decoration: InputDecoration(
-                          hintText: _apiKeyHint,
-                          hintStyle: AppTextStyles.bodyMedium
-                              .copyWith(color: AppColors.outline),
-                          filled: true,
-                          fillColor: AppColors.surface,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.sm + AppSpacing.xs,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                                color: AppColors.outlineVariant, width: 1),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                                color: AppColors.outlineVariant, width: 1),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                                color: AppColors.primary, width: 1.5),
-                          ),
-                          suffixIcon: GestureDetector(
-                            onTap: () =>
-                                setState(() => _obscureApiKey = !_obscureApiKey),
-                            child: Icon(
-                              _obscureApiKey
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              color: _apiKeyFocused
-                                  ? AppColors.primary
-                                  : AppColors.outline,
-                              size: 20,
-                            ),
+                    _CustomInput(
+                      controller: _apiKeyController,
+                      hintText: _apiKeyHint,
+                      obscureText: _obscureApiKey,
+                      trailing: GestureDetector(
+                        onTap: () =>
+                            setState(() => _obscureApiKey = !_obscureApiKey),
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                          child: Icon(
+                            _obscureApiKey
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: AppColors.outline,
+                            size: 20,
                           ),
                         ),
                       ),
@@ -240,78 +216,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     // Base URL field
                     Text('Base URL (opsional)', style: AppTextStyles.labelMedium),
                     const SizedBox(height: AppSpacing.xs),
-                    TextField(
+                    _CustomInput(
                       controller: _baseUrlController,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: AppColors.onSurface),
-                      decoration: InputDecoration(
-                        hintText: _defaultBaseUrl,
-                        hintStyle: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.outline),
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm + AppSpacing.xs,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: AppColors.outlineVariant, width: 1),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: AppColors.outlineVariant, width: 1),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: AppColors.primary, width: 1.5),
-                        ),
-                      ),
+                      hintText: _defaultBaseUrl,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     // Model field
                     Text('Model (opsional)', style: AppTextStyles.labelMedium),
                     const SizedBox(height: AppSpacing.xs),
-                    TextField(
+                    _CustomInput(
                       controller: _modelController,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: AppColors.onSurface),
-                      decoration: InputDecoration(
-                        hintText: _defaultModel,
-                        hintStyle: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.outline),
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm + AppSpacing.xs,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: AppColors.outlineVariant, width: 1),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: AppColors.outlineVariant, width: 1),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                              color: AppColors.primary, width: 1.5),
-                        ),
-                      ),
+                      hintText: _defaultModel,
                     ),
                     if (state.error != null) ...[
                       const SizedBox(height: AppSpacing.md),
-                      Text(
-                        state.error!,
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(color: AppColors.error),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.errorContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: Text(
+                          state.error!,
+                          style: AppTextStyles.bodyMedium
+                              .copyWith(color: AppColors.error),
+                        ),
                       ),
                     ],
                     const SizedBox(height: AppSpacing.lg),
@@ -352,6 +281,69 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CustomInput extends StatefulWidget {
+  final TextEditingController controller;
+  final String hintText;
+  final bool obscureText;
+  final Widget? trailing;
+
+  const _CustomInput({
+    required this.controller,
+    required this.hintText,
+    this.obscureText = false,
+    this.trailing,
+  });
+
+  @override
+  State<_CustomInput> createState() => _CustomInputState();
+}
+
+class _CustomInputState extends State<_CustomInput> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(
+          color: _focused ? AppColors.primary : AppColors.outlineVariant,
+          width: _focused ? 1.5 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Focus(
+              onFocusChange: (f) => setState(() => _focused = f),
+              child: TextField(
+                controller: widget.controller,
+                obscureText: widget.obscureText,
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: AppColors.onSurface),
+                decoration: InputDecoration(
+                  hintText: widget.hintText,
+                  hintStyle: AppTextStyles.bodyMedium
+                      .copyWith(color: AppColors.outline),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm + AppSpacing.xs,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+              ),
+            ),
+          ),
+          if (widget.trailing != null) widget.trailing!,
+        ],
       ),
     );
   }
