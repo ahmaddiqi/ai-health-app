@@ -45,6 +45,7 @@ class FaceResultScreen extends ConsumerWidget {
 
   Widget _buildError(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildTopBar(context),
         Padding(
@@ -61,6 +62,8 @@ class FaceResultScreen extends ConsumerWidget {
   }
 
   Widget _buildContent(BuildContext context, FaceAnalysisResult result) {
+    final riskColor = _riskColor(result.risiko);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
@@ -74,71 +77,67 @@ class FaceResultScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: AppSpacing.md),
-                _RiskBadge(risiko: result.risiko),
+                const SizedBox(height: AppSpacing.xs),
+
+                // Risk badge header
+                _RiskBannerCard(risiko: result.risiko, riskColor: riskColor),
+
                 const SizedBox(height: AppSpacing.lg),
-                Text('Analisis', style: AppTextStyles.h2),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  result.alasanSingkat,
-                  style: AppTextStyles.bodyLarge,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text('Saran', style: AppTextStyles.h2),
-                const SizedBox(height: AppSpacing.sm),
-                ...result.saran.map(
-                  (s) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.only(
-                            top: 7,
-                            right: AppSpacing.sm,
-                          ),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(s, style: AppTextStyles.bodyMedium),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+
+                // Indicator grid
                 if (result.indikator.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Text('Indikator', style: AppTextStyles.h2),
-                  const SizedBox(height: AppSpacing.sm),
-                  ...result.indikator.entries.map(
-                    (entry) => Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                      child: Row(
-                        children: [
-                          Text(
-                            '${entry.key}: ',
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              entry.value,
-                              style: AppTextStyles.bodyMedium,
-                            ),
-                          ),
-                        ],
-                      ),
+                  Text(
+                    'INDIKATOR',
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      letterSpacing: 0.05 * 12,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _IndicatorGrid(indikator: result.indikator),
+                  const SizedBox(height: AppSpacing.lg),
                 ],
-                const SizedBox(height: AppSpacing.xl),
+
+                // Analisis section
+                Text(
+                  'ANALISIS',
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                    letterSpacing: 0.05 * 12,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _InsightCard(
+                  text: result.alasanSingkat,
+                  riskColor: riskColor,
+                  isPerluKonsultasi:
+                      result.risiko == RisikoLevel.perluKonsultasi,
+                ),
+
+                const SizedBox(height: AppSpacing.lg),
+
+                // Rekomendasi section
+                Text(
+                  'REKOMENDASI',
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                    letterSpacing: 0.05 * 12,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _SaranCard(saran: result.saran),
+
+                const SizedBox(height: AppSpacing.lg),
+
+                // Puskesmas button — only for perlu konsultasi
+                if (result.risiko == RisikoLevel.perluKonsultasi) ...[
+                  _PuskesmasButton(context: context),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+
+                // Disclaimer
                 const _DisclaimerWidget(),
+                const SizedBox(height: AppSpacing.md),
               ],
             ),
           ),
@@ -174,41 +173,376 @@ class FaceResultScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
-          Text('Hasil Analisis', style: AppTextStyles.h1),
+          Text('Hasil Analisis Wajah', style: AppTextStyles.h1),
+        ],
+      ),
+    );
+  }
+
+  Color _riskColor(RisikoLevel risiko) => switch (risiko) {
+        RisikoLevel.sehat => AppColors.statusHealthy,
+        RisikoLevel.indikasiAwal => AppColors.statusCaution,
+        RisikoLevel.perluKonsultasi => AppColors.statusDanger,
+      };
+}
+
+// Full-width risk banner card
+class _RiskBannerCard extends StatelessWidget {
+  final RisikoLevel risiko;
+  final Color riskColor;
+  const _RiskBannerCard({required this.risiko, required this.riskColor});
+
+  String get _label => switch (risiko) {
+        RisikoLevel.sehat => 'Sehat',
+        RisikoLevel.indikasiAwal => 'Indikasi Awal',
+        RisikoLevel.perluKonsultasi => 'Perlu Konsultasi',
+      };
+
+  String get _description => switch (risiko) {
+        RisikoLevel.sehat =>
+          'Semua parameter dalam kondisi baik. Pertahankan gaya hidup sehat Anda.',
+        RisikoLevel.indikasiAwal =>
+          'Beberapa parameter menunjukkan tanda yang perlu diperhatikan.',
+        RisikoLevel.perluKonsultasi =>
+          'Beberapa parameter menunjukkan tingkat keparahan yang memerlukan perhatian medis.',
+      };
+
+  IconData get _icon => switch (risiko) {
+        RisikoLevel.sehat => Icons.check_circle_rounded,
+        RisikoLevel.indikasiAwal => Icons.warning_amber_rounded,
+        RisikoLevel.perluKonsultasi => Icons.warning_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: riskColor.withAlpha(38),
+        border: Border.all(color: riskColor, width: 1),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.surface.withAlpha(128),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              _icon,
+              color: riskColor,
+              size: 32,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            _label,
+            style: AppTextStyles.display.copyWith(color: riskColor),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            _description,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: riskColor.withAlpha(204),
+            ),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
   }
 }
 
-class _RiskBadge extends StatelessWidget {
-  final RisikoLevel risiko;
-  const _RiskBadge({required this.risiko});
+// 2x2 grid of indicator cards
+class _IndicatorGrid extends StatelessWidget {
+  final Map<String, String> indikator;
+  const _IndicatorGrid({required this.indikator});
+
+  static const _iconMap = <String, IconData>{
+    'jerawat': Icons.face_retouching_natural,
+    'acne': Icons.face_retouching_natural,
+    'bibir': Icons.water_drop_rounded,
+    'kulit': Icons.opacity_rounded,
+    'dark': Icons.visibility_rounded,
+    'lingkaran': Icons.visibility_rounded,
+    'mata': Icons.visibility_rounded,
+    'kerutan': Icons.face_rounded,
+    'pigmen': Icons.blur_circular_rounded,
+    'pori': Icons.grain_rounded,
+  };
+
+  IconData _iconFor(String name) {
+    final lower = name.toLowerCase();
+    for (final entry in _iconMap.entries) {
+      if (lower.contains(entry.key)) return entry.value;
+    }
+    return Icons.health_and_safety_rounded;
+  }
+
+  Color _badgeBg(String severity) => switch (severity.toLowerCase().trim()) {
+        'tidak ada' => AppColors.surfaceContainer,
+        'ringan' => AppColors.primaryContainer,
+        'sedang' => AppColors.tertiaryContainer,
+        'berat' => AppColors.errorContainer,
+        _ => AppColors.surfaceContainer,
+      };
+
+  Color _badgeFg(String severity) => switch (severity.toLowerCase().trim()) {
+        'tidak ada' => AppColors.onSurfaceVariant,
+        'ringan' => AppColors.onSurface,
+        'sedang' => AppColors.onSurface,
+        'berat' => AppColors.error,
+        _ => AppColors.onSurfaceVariant,
+      };
+
+  Color _iconColor(String severity) => switch (severity.toLowerCase().trim()) {
+        'tidak ada' => AppColors.outline,
+        'ringan' => AppColors.primary,
+        'sedang' => AppColors.tertiary,
+        'berat' => AppColors.error,
+        _ => AppColors.outline,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (risiko) {
-      RisikoLevel.sehat => ('Sehat', AppColors.statusHealthy),
-      RisikoLevel.indikasiAwal => ('Indikasi Awal', AppColors.statusCaution),
-      RisikoLevel.perluKonsultasi =>
-        ('Perlu Konsultasi', AppColors.statusDanger),
-    };
+    final entries = indikator.entries.toList();
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: AppSpacing.sm,
+        mainAxisSpacing: AppSpacing.sm,
+        childAspectRatio: 1.3,
+      ),
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        final name = entry.key;
+        final severity = entry.value;
+        return Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.surfaceContainerLow),
+            boxShadow: [AppColors.cardShadow],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(
+                _iconFor(name),
+                color: _iconColor(severity),
+                size: 24,
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: AppColors.outline,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _badgeBg(severity),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      severity,
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: _badgeFg(severity),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
 
+// AI insight card
+class _InsightCard extends StatelessWidget {
+  final String text;
+  final Color riskColor;
+  final bool isPerluKonsultasi;
+  const _InsightCard({
+    required this.text,
+    required this.riskColor,
+    required this.isPerluKonsultasi,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: color.withAlpha(26),
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        color: riskColor.withAlpha(20),
+        border: Border.all(color: riskColor.withAlpha(51)),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Text(
-        label,
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.auto_awesome_rounded,
+            color: riskColor,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'INSIGHT AI',
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: riskColor,
+                    letterSpacing: 0.05 * 11,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  text,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Rekomendasi/Saran card
+class _SaranCard extends StatelessWidget {
+  final List<String> saran;
+  const _SaranCard({required this.saran});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.surfaceContainerLow),
+        boxShadow: [AppColors.cardShadow],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Rekomendasi Tindakan',
+            style: AppTextStyles.h2,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ...saran.map(
+            (s) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withAlpha(26),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: AppColors.primary,
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      s,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Puskesmas button
+class _PuskesmasButton extends StatelessWidget {
+  final BuildContext context;
+  const _PuskesmasButton({required this.context});
+
+  @override
+  Widget build(BuildContext outerContext) {
+    return GestureDetector(
+      onTap: () {
+        ScaffoldMessenger.of(outerContext).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Fitur ini memerlukan aplikasi Maps.',
+            ),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          boxShadow: [AppColors.cardShadow],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.local_hospital_rounded,
+              color: AppColors.onPrimary,
+              size: 20,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              'Cari Puskesmas Terdekat',
+              style: AppTextStyles.labelMedium.copyWith(
+                color: AppColors.onPrimary,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.02 * 12,
+              ),
+            ),
+          ],
         ),
       ),
     );
