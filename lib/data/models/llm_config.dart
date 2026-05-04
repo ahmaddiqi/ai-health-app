@@ -39,7 +39,7 @@ class LlmConfig extends HiveObject {
   static const defaultAnthropicUrl = 'https://api.anthropic.com';
   static const defaultAnthropicModel = 'claude-haiku-4-5-20251001';
   static const defaultOpenAiUrl = 'https://openrouter.ai/api/v1';
-  static const defaultOpenAiModel = 'qwen/qwen2.5-vl-7b-instruct';
+  static const defaultOpenAiModel = 'qwen/qwen3.6-flash';
 
   factory LlmConfig.fromJson(Map<String, dynamic> json) => LlmConfig(
         apiKey: json['apiKey'] as String,
