@@ -19,15 +19,23 @@ class FoodTrackerScreen extends ConsumerStatefulWidget {
 class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
   Uint8List? _previewBytes;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(foodTrackerProvider.notifier).reset();
+    });
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final xFile = await picker.pickImage(
       source: source,
       imageQuality: source == ImageSource.camera ? 90 : null,
     );
-    if (xFile != null && mounted) {
+    if (xFile != null) {
       final bytes = await xFile.readAsBytes();
-      setState(() => _previewBytes = bytes);
+      if (mounted) setState(() => _previewBytes = bytes);
       if (mounted) {
         ref.read(foodTrackerProvider.notifier).analyzeFood(bytes);
       }
@@ -45,117 +53,165 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
     });
 
     final isLoading = state is FoodTrackerLoading;
-    final isError = state is FoodTrackerError;
-    final String? errorMessage =
-        state is FoodTrackerError ? state.message : null;
+    final errorState = state is FoodTrackerError ? state : null;
 
     return ColoredBox(
       color: AppColors.background,
       child: SafeArea(
         child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.containerPadding,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: AppSpacing.md),
-                  // Top bar
-                  Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.containerPadding,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Row(
                     children: [
                       GestureDetector(
                         onTap: () => context.pop(),
+                        behavior: HitTestBehavior.opaque,
                         child: Container(
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
-                            shape: BoxShape.circle,
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            boxShadow: [AppColors.cardShadow],
                           ),
                           child: const Icon(
-                            Icons.arrow_back,
+                            Icons.arrow_back_ios_new_rounded,
                             color: AppColors.onSurface,
-                            size: 20,
+                            size: 18,
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text('Food Tracker', style: AppTextStyles.h1),
+                      const SizedBox(width: AppSpacing.md),
+                      Text('Catat Makanan', style: AppTextStyles.h1),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  // Hero area
-                  Expanded(
+                ),
+
+                // Hero + actions area
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.containerPadding,
+                    ),
                     child: Column(
                       children: [
-                        // Hero card
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.xl,
-                            horizontal: AppSpacing.lg,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                          ),
-                          child: _previewBytes != null
-                              ? ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.lg),
-                                  child: Image.memory(
-                                    _previewBytes!,
-                                    height: 200,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                  ),
-                                )
-                              : Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.restaurant,
-                                      size: 64,
-                                      color: AppColors.secondary,
-                                    ),
-                                    const SizedBox(height: AppSpacing.md),
-                                    Text(
-                                      'Foto makananmu',
-                                      style: AppTextStyles.h2,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    Text(
-                                      'AI akan menganalisis kandungan kalori dan gula',
-                                      style: AppTextStyles.bodyMedium.copyWith(
-                                        color: AppColors.onSurfaceVariant,
+                        // Preview / placeholder card
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: _previewBytes != null
+                                ? Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.memory(
+                                        _previewBytes!,
+                                        fit: BoxFit.cover,
                                       ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
+                                      if (isLoading)
+                                        ColoredBox(
+                                          color: AppColors.onSurface
+                                              .withValues(alpha: 0.4),
+                                        ),
+                                    ],
+                                  )
+                                : Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 88,
+                                        height: 88,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.secondary
+                                              .withAlpha(26),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.restaurant_rounded,
+                                          color: AppColors.secondary,
+                                          size: 44,
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.lg),
+                                      Text(
+                                        'Foto Makananmu',
+                                        style: AppTextStyles.h2,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: AppSpacing.sm),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.lg,
+                                        ),
+                                        child: Text(
+                                          'AI akan menghitung kalori & kandungan gula secara otomatis',
+                                          style:
+                                              AppTextStyles.bodyMedium.copyWith(
+                                            color: AppColors.onSurfaceVariant,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.lg),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          _NutrientChip(
+                                            icon: Icons
+                                                .local_fire_department_outlined,
+                                            label: 'Kalori',
+                                            color: AppColors.secondary,
+                                          ),
+                                          const SizedBox(width: AppSpacing.sm),
+                                          _NutrientChip(
+                                            icon: Icons.water_drop_outlined,
+                                            label: 'Gula',
+                                            color: AppColors.statusCaution,
+                                          ),
+                                          const SizedBox(width: AppSpacing.sm),
+                                          _NutrientChip(
+                                            icon: Icons.set_meal_outlined,
+                                            label: 'Porsi',
+                                            color: AppColors.primary,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                          ),
                         ),
-                        // Error state
-                        if (isError) ...[
+
+                        // Error banner
+                        if (errorState != null) ...[
                           const SizedBox(height: AppSpacing.md),
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(AppSpacing.md),
                             decoration: BoxDecoration(
-                              border: Border.all(color: AppColors.statusDanger),
-                              borderRadius: BorderRadius.circular(AppRadius.md),
                               color: AppColors.errorContainer,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  errorMessage ?? '',
+                                  errorState.message,
                                   style: AppTextStyles.bodyMedium.copyWith(
                                     color: AppColors.statusDanger,
                                   ),
-                                  textAlign: TextAlign.center,
                                 ),
                                 const SizedBox(height: AppSpacing.sm),
                                 GestureDetector(
@@ -165,22 +221,11 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
                                         .read(foodTrackerProvider.notifier)
                                         .reset();
                                   },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.lg,
-                                      vertical: AppSpacing.sm,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius:
-                                          BorderRadius.circular(AppRadius.pill),
-                                    ),
-                                    child: Text(
-                                      'Coba lagi',
-                                      style: AppTextStyles.bodyMedium.copyWith(
-                                        color: AppColors.onPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  child: Text(
+                                    'Coba lagi',
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                      color: AppColors.statusDanger,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -188,8 +233,9 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
                             ),
                           ),
                         ],
-                        const Spacer(),
+
                         // Action buttons
+                        const SizedBox(height: AppSpacing.md),
                         GestureDetector(
                           onTap: isLoading
                               ? null
@@ -201,13 +247,14 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
                               color: isLoading
                                   ? AppColors.secondary.withValues(alpha: 0.6)
                                   : AppColors.secondary,
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.pill),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 const Icon(
-                                  Icons.camera_alt_outlined,
+                                  Icons.camera_alt_rounded,
                                   color: AppColors.onSecondary,
                                   size: 20,
                                 ),
@@ -238,21 +285,23 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
                                     : AppColors.secondary,
                                 width: 1.5,
                               ),
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.pill),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.photo_library_outlined,
+                                  Icons.photo_library_rounded,
                                   color: isLoading
-                                      ? AppColors.secondary.withValues(alpha: 0.4)
+                                      ? AppColors.secondary
+                                          .withValues(alpha: 0.4)
                                       : AppColors.secondary,
                                   size: 20,
                                 ),
                                 const SizedBox(width: AppSpacing.sm),
                                 Text(
-                                  'Galeri',
+                                  'Pilih dari Galeri',
                                   style: AppTextStyles.bodyLarge.copyWith(
                                     color: isLoading
                                         ? AppColors.secondary
@@ -269,25 +318,46 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+
             // Loading overlay
             if (isLoading)
               Positioned.fill(
                 child: ColoredBox(
-                  color: AppColors.background.withValues(alpha: 0.85),
+                  color: AppColors.secondaryContainer.withAlpha(220),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const CircularProgressIndicator(
-                        color: AppColors.primary,
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          shape: BoxShape.circle,
+                          boxShadow: [AppColors.cardShadow],
+                        ),
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.secondary,
+                            strokeWidth: 3,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.lg),
                       Text(
                         'Menganalisis makanan...',
                         style: AppTextStyles.bodyLarge.copyWith(
-                          color: AppColors.primary,
+                          color: AppColors.secondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Ini mungkin butuh beberapa detik',
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: AppColors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -296,6 +366,44 @@ class _FoodTrackerScreenState extends ConsumerState<FoodTrackerScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NutrientChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _NutrientChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 14),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            label,
+            style: AppTextStyles.labelSmall.copyWith(color: color),
+          ),
+        ],
       ),
     );
   }
