@@ -10,6 +10,7 @@ import 'package:ai_health_app/core/theme/app_theme.dart';
 import 'package:ai_health_app/data/models/daily_summary.dart';
 import 'package:ai_health_app/data/models/user_profile.dart';
 import 'package:ai_health_app/features/dashboard/logic/dashboard_notifier.dart';
+import 'package:ai_health_app/features/dashboard/ui/widgets/app_bottom_nav.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -75,7 +76,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ? _buildError(state.error!)
                       : _buildContent(state.summary),
             ),
-            _buildBottomNav(context, activeIndex: 0),
+            const AppBottomNav(activeIndex: 0),
           ],
         ),
       ),
@@ -495,84 +496,4 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildBottomNav(BuildContext context, {required int activeIndex}) {
-    final items = [
-      _NavItem(icon: Icons.grid_view_rounded, label: 'Home'),
-      _NavItem(icon: Icons.history_rounded, label: 'History'),
-      _NavItem(icon: Icons.person_rounded, label: 'Profil'),
-    ];
-    final routes = [
-      AppConstants.routeDashboard,
-      AppConstants.routeHistory,
-      AppConstants.routeProfile,
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.pill)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0x0D0D9484),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(items.length, (i) {
-              final isActive = i == activeIndex;
-              return GestureDetector(
-                onTap: () {
-                  if (i != activeIndex) {
-                    context.go(routes[i]);
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs,
-                  ),
-                  decoration: isActive
-                      ? BoxDecoration(
-                          color: AppColors.primaryContainer.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        )
-                      : null,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        items[i].icon,
-                        color: isActive ? AppColors.primary : AppColors.onSurfaceVariant,
-                        size: 24,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        items[i].label,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: isActive ? AppColors.primary : AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem {
-  final IconData icon;
-  final String label;
-  const _NavItem({required this.icon, required this.label});
 }

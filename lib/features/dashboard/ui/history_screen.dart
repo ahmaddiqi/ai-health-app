@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:ai_health_app/core/providers/storage_providers.dart';
 import 'package:ai_health_app/core/theme/app_theme.dart';
 import 'package:ai_health_app/data/models/daily_summary.dart';
+import 'package:ai_health_app/features/dashboard/ui/widgets/app_bottom_nav.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -75,34 +76,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       child: SafeArea(
         child: Column(
           children: [
-            // Custom top bar
+            // Custom top bar — navigation via bottom nav
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.containerPadding,
                 vertical: AppSpacing.md,
               ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        boxShadow: [AppColors.cardShadow],
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: AppColors.onSurface,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Text('Riwayat', style: AppTextStyles.h1),
-                ],
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Riwayat', style: AppTextStyles.h1),
               ),
             ),
             Expanded(
@@ -114,6 +96,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       ? _buildError()
                       : _buildContent(),
             ),
+            const AppBottomNav(activeIndex: 1),
           ],
         ),
       ),

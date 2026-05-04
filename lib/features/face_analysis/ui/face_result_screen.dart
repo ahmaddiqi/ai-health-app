@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ai_health_app/core/constants/app_constants.dart';
 import 'package:ai_health_app/core/providers/storage_providers.dart';
 import 'package:ai_health_app/core/theme/app_theme.dart';
 import 'package:ai_health_app/data/models/face_analysis_result.dart';
@@ -137,6 +138,71 @@ class FaceResultScreen extends ConsumerWidget {
 
                 // Disclaimer
                 const _DisclaimerWidget(),
+                const SizedBox(height: AppSpacing.lg),
+
+                // Primary CTA: Selesai → dashboard
+                GestureDetector(
+                  onTap: () => context.go(AppConstants.routeDashboard),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      boxShadow: [AppColors.cardShadow],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.home_rounded,
+                          color: AppColors.onPrimary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          'Selesai',
+                          style: AppTextStyles.bodyLarge.copyWith(
+                            color: AppColors.onPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+
+                // Secondary CTA: Analisis Lagi → face analysis
+                GestureDetector(
+                  onTap: () => context.go(AppConstants.routeFaceAnalysis),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.secondary, width: 1.5),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.refresh_rounded,
+                          color: AppColors.secondary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          'Analisis Lagi',
+                          style: AppTextStyles.bodyLarge.copyWith(
+                            color: AppColors.secondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
               ],
             ),
