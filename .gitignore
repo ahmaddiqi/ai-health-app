@@ -43,3 +43,15 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Demo recordings
+*.mp4
+
+# Demo assets
+Gemini_Generated_Image_*.png
+
+# Mock UI exports (large)
+mock-ui/
+
+# Claude local config
+.claude/
