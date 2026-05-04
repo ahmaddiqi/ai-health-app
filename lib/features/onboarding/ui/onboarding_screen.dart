@@ -6,6 +6,68 @@ import 'package:ai_health_app/core/theme/app_theme.dart';
 import 'package:ai_health_app/data/models/llm_config.dart';
 import 'package:ai_health_app/features/onboarding/logic/onboarding_notifier.dart';
 
+enum ProviderPreset {
+  anthropic,
+  openAi,
+  deepSeek,
+  gemini,
+  openRouter,
+  custom,
+}
+
+class _PresetData {
+  final String displayName;
+  final String defaultBaseUrl;
+  final String defaultModel;
+  final LlmProvider providerType;
+
+  const _PresetData({
+    required this.displayName,
+    required this.defaultBaseUrl,
+    required this.defaultModel,
+    required this.providerType,
+  });
+}
+
+const _presets = {
+  ProviderPreset.anthropic: _PresetData(
+    displayName: 'Anthropic (Claude)',
+    defaultBaseUrl: 'https://api.anthropic.com',
+    defaultModel: 'claude-haiku-4-5-20251001',
+    providerType: LlmProvider.anthropic,
+  ),
+  ProviderPreset.openAi: _PresetData(
+    displayName: 'OpenAI',
+    defaultBaseUrl: 'https://api.openai.com/v1',
+    defaultModel: 'gpt-4o-mini',
+    providerType: LlmProvider.openAiCompatible,
+  ),
+  ProviderPreset.deepSeek: _PresetData(
+    displayName: 'DeepSeek',
+    defaultBaseUrl: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-chat',
+    providerType: LlmProvider.openAiCompatible,
+  ),
+  ProviderPreset.gemini: _PresetData(
+    displayName: 'Google Gemini',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    defaultModel: 'gemini-2.0-flash',
+    providerType: LlmProvider.openAiCompatible,
+  ),
+  ProviderPreset.openRouter: _PresetData(
+    displayName: 'OpenRouter',
+    defaultBaseUrl: 'https://openrouter.ai/api/v1',
+    defaultModel: 'qwen/qwen3.6-flash',
+    providerType: LlmProvider.openAiCompatible,
+  ),
+  ProviderPreset.custom: _PresetData(
+    displayName: 'Custom',
+    defaultBaseUrl: '',
+    defaultModel: '',
+    providerType: LlmProvider.openAiCompatible,
+  ),
+};
+
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -17,8 +79,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _apiKeyController = TextEditingController();
   final _baseUrlController = TextEditingController();
   final _modelController = TextEditingController();
-  LlmProvider _selectedProvider = LlmProvider.anthropic;
+  ProviderPreset _selectedPreset = ProviderPreset.anthropic;
   bool _obscureApiKey = true;
+  bool _isDropdownOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final preset = _presets[ProviderPreset.anthropic]!;
+    _baseUrlController.text = preset.defaultBaseUrl;
+    _modelController.text = preset.defaultModel;
+  }
 
   @override
   void dispose() {
@@ -28,20 +99,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
-  String get _defaultBaseUrl => _selectedProvider == LlmProvider.anthropic
-      ? LlmConfig.defaultAnthropicUrl
-      : LlmConfig.defaultOpenAiUrl;
+  void _selectPreset(ProviderPreset preset) {
+    final data = _presets[preset]!;
+    setState(() {
+      _selectedPreset = preset;
+      _isDropdownOpen = false;
+      _baseUrlController.text = data.defaultBaseUrl;
+      _modelController.text = data.defaultModel;
+    });
+  }
 
-  String get _defaultModel => _selectedProvider == LlmProvider.anthropic
-      ? LlmConfig.defaultAnthropicModel
-      : LlmConfig.defaultOpenAiModel;
-
-  String get _apiKeyHint =>
-      _selectedProvider == LlmProvider.anthropic ? 'sk-ant-...' : 'sk-...';
+  String get _apiKeyHint {
+    final preset = _presets[_selectedPreset]!;
+    return preset.providerType == LlmProvider.anthropic ? 'sk-ant-...' : 'sk-...';
+  }
 
   void _save() {
+    final preset = _presets[_selectedPreset]!;
     ref.read(onboardingProvider.notifier).saveConfig(
-          provider: _selectedProvider,
+          provider: preset.providerType,
           apiKey: _apiKeyController.text,
           baseUrl: _baseUrlController.text,
           model: _modelController.text,
@@ -57,6 +133,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     });
 
     final state = ref.watch(onboardingProvider);
+    final selectedPresetData = _presets[_selectedPreset]!;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -114,80 +191,125 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Provider segmented control
+                    // Provider dropdown
                     Text(
                       'Provider',
                       style: AppTextStyles.labelMedium,
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(
-                                  () => _selectedProvider = LlmProvider.anthropic),
-                              child: Container(
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: _selectedProvider == LlmProvider.anthropic
-                                      ? AppColors.primary
-                                      : Colors.transparent,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.sm - 1),
-                                ),
-                                child: Text(
-                                  'Anthropic (Claude)',
-                                  style: AppTextStyles.labelMedium.copyWith(
-                                    color:
-                                        _selectedProvider == LlmProvider.anthropic
-                                            ? AppColors.onPrimary
-                                            : AppColors.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
+                    GestureDetector(
+                      onTap: () =>
+                          setState(() => _isDropdownOpen = !_isDropdownOpen),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: _isDropdownOpen
+                                ? AppColors.primary
+                                : AppColors.outlineVariant,
                           ),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(() =>
-                                  _selectedProvider = LlmProvider.openAiCompatible),
-                              child: Container(
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: _selectedProvider ==
-                                          LlmProvider.openAiCompatible
-                                      ? AppColors.primary
-                                      : Colors.transparent,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.sm - 1),
-                                ),
-                                child: Text(
-                                  'OpenAI Compatible',
-                                  style: AppTextStyles.labelMedium.copyWith(
-                                    color: _selectedProvider ==
-                                            LlmProvider.openAiCompatible
-                                        ? AppColors.onPrimary
-                                        : AppColors.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm + 4,
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              selectedPresetData.displayName,
+                              style: AppTextStyles.bodyMedium,
                             ),
-                          ),
-                        ],
+                            const Spacer(),
+                            Icon(
+                              _isDropdownOpen
+                                  ? Icons.keyboard_arrow_up
+                                  : Icons.keyboard_arrow_down,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
+                    if (_isDropdownOpen) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          border: Border.all(color: AppColors.outlineVariant),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          boxShadow: [AppColors.cardShadow],
+                        ),
+                        child: Column(
+                          children: _presets.entries.map((entry) {
+                            final isSelected = entry.key == _selectedPreset;
+                            final isLast =
+                                entry.key == _presets.keys.last;
+                            return GestureDetector(
+                              onTap: () => _selectPreset(entry.key),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : AppColors.surface,
+                                  borderRadius: BorderRadius.vertical(
+                                    top: entry.key == _presets.keys.first
+                                        ? const Radius.circular(AppRadius.sm)
+                                        : Radius.zero,
+                                    bottom: isLast
+                                        ? const Radius.circular(AppRadius.sm)
+                                        : Radius.zero,
+                                  ),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm + 2,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            entry.value.displayName,
+                                            style:
+                                                AppTextStyles.bodyLarge.copyWith(
+                                              color: isSelected
+                                                  ? AppColors.onPrimary
+                                                  : AppColors.onSurface,
+                                            ),
+                                          ),
+                                          if (entry.value.defaultBaseUrl
+                                              .isNotEmpty)
+                                            Text(
+                                              entry.value.defaultBaseUrl,
+                                              style: AppTextStyles.labelMedium
+                                                  .copyWith(
+                                                color: isSelected
+                                                    ? AppColors.onPrimary
+                                                        .withValues(alpha: 0.8)
+                                                    : AppColors.onSurfaceVariant,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (isSelected)
+                                      Icon(
+                                        Icons.check,
+                                        size: 16,
+                                        color: AppColors.onPrimary,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.md),
                     // API Key field
                     Text('API Key', style: AppTextStyles.labelMedium),
@@ -200,8 +322,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         onTap: () =>
                             setState(() => _obscureApiKey = !_obscureApiKey),
                         child: Padding(
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm),
                           child: Icon(
                             _obscureApiKey
                                 ? Icons.visibility_off_outlined
@@ -218,7 +340,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const SizedBox(height: AppSpacing.xs),
                     _CustomInput(
                       controller: _baseUrlController,
-                      hintText: _defaultBaseUrl,
+                      hintText: _selectedPreset == ProviderPreset.custom
+                          ? 'https://your-api.com/v1'
+                          : selectedPresetData.defaultBaseUrl,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     // Model field
@@ -226,7 +350,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const SizedBox(height: AppSpacing.xs),
                     _CustomInput(
                       controller: _modelController,
-                      hintText: _defaultModel,
+                      hintText: _selectedPreset == ProviderPreset.custom
+                          ? 'model-name'
+                          : selectedPresetData.defaultModel,
                     ),
                     if (state.error != null) ...[
                       const SizedBox(height: AppSpacing.md),
